@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClearWrite Studio — polish, summarize & translate</title>
+<meta name="description" content="Polish, summarize, shorten or translate text with Pollinations AI, paid from your own Pollinations balance.">
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f7fb;color:#172033}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 28px;background:#fff;border-bottom:1px solid #e5e8f0;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:800}.logo span{color:#6c4cf1}.tag{color:#64748b;font-size:14px;margin-top:2px}
+main{max-width:1080px;margin:28px auto;padding:0 20px 40px}
+.hero h1{font-size:38px;line-height:1.1;margin:8px 0}.hero p{color:#526078;max-width:720px;line-height:1.6}
+.card{background:#fff;border:1px solid #e5e8f0;border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(23,32,51,.06)}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{font:inherit;cursor:pointer}.mode{border:1px solid #d8deeb;background:#fff;border-radius:999px;padding:9px 15px;font-weight:650}
+.mode.active{background:#6c4cf1;color:#fff;border-color:#6c4cf1}
+textarea{width:100%;min-height:170px;resize:vertical;border:1px solid #d8deeb;border-radius:14px;padding:14px;font:inherit;line-height:1.55}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap}
+select{font:inherit;padding:9px;border:1px solid #d8deeb;border-radius:10px;background:#fff}
+.primary{background:#6c4cf1;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-weight:750}
+.primary:disabled{opacity:.55;cursor:wait}.ghost{background:#eef0ff;border:0;border-radius:12px;padding:12px 16px;font-weight:700}
+#status{color:#64748b;font-size:14px}.out{white-space:pre-wrap;background:#f8f9ff;border:1px dashed #c9d2ea;border-radius:14px;padding:16px;min-height:120px;line-height:1.65}
+footer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:22px;color:#64748b;font-size:13px;flex-wrap:wrap}
+footer img{height:34px}
+</style></head><body>
+<header><div><div class="logo">Clear<span>Write</span> Studio</div><div class="tag">Polish · Summarize · Shorten · Translate</div></div>
+<polli-connect budget="2" expiry="7" models="text"></polli-connect></header>
+<main>
+<section class="hero"><h1>Make any draft clear in seconds.</h1>
+<p>Paste an email, note, post or paragraph. ClearWrite uses a Pollinations text model to rewrite it the way you choose. Connect your Pollinations account — usage is paid from your own balance, never by pasting a key.</p></section>
+<section class="card">
+<div class="modes" id="modes">
+<button class="mode active" data-mode="polish">✨ Polish</button>
+<button class="mode" data-mode="summarize">🧾 Summarize</button>
+<button class="mode" data-mode="shorten">✂️ Shorten</button>
+<button class="mode" data-mode="translate">🌐 Translate EN ⇄ 中文</button>
+<button class="mode" data-mode="friendly">💬 Make friendly</button>
+</div>
+<textarea id="input" maxlength="6000" placeholder="Paste your text here… e.g. “hi team, just wanted to check if maybe we could possibly move the meeting because i have another thing at that time, sorry about that”"></textarea>
+<div class="row"><span id="count">0 / 6000 characters</span>
+<label>Tone <select id="tone"><option>Professional</option><option>Warm</option><option>Direct</option><option>Playful</option><option>Formal</option></select></label>
+<button class="primary" id="go">Rewrite with Pollinations →</button></div>
+<p id="status">Connect your Pollinations account (top right), then rewrite. Typical cost is a fraction of a cent in credits.</p>
+<div class="out" id="output">Your rewritten text will appear here.</div>
+<div class="row"><span></span><button class="ghost" id="copy">Copy result</button></div>
+</section>
+<footer><span>Powered by Pollinations text models. Your text is sent only to Pollinations for the rewrite you request.</span>
+<a href="https://pollinations.ai/?ref=badge"><img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai"></a></footer>
+</main>
+<script>
+let mode='polish';
+const prompts={
+polish:'Rewrite the text clearly and naturally, fixing grammar and flow while keeping the meaning and language. Tone: {tone}. Return only the rewritten text.',
+summarize:'Summarize the text in the same language as 3-5 short bullet points, keeping key facts, names, numbers and deadlines. Return only the summary.',
+shorten:'Make the text at least 40% shorter in the same language without losing the key point or call to action. Tone: {tone}. Return only the shortened text.',
+translate:'Translate the text: English to Simplified Chinese, or Chinese to English. Keep formatting, names and numbers. Return only the translation.',
+friendly:'Rewrite the text to sound warm, friendly and human in the same language, without sounding salesy. Return only the rewritten text.'};
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));b.classList.add('active');mode=b.dataset.mode});
+const input=document.getElementById('input'),output=document.getElementById('output'),statusEl=document.getElementById('status'),go=document.getElementById('go');
+input.oninput=()=>document.getElementById('count').textContent=input.value.length+' / 6000 characters';
+document.getElementById('copy').onclick=async()=>{await navigator.clipboard.writeText(output.textContent);statusEl.textContent='Copied.'};
+go.onclick=async()=>{
+ const text=input.value.trim(); if(!text){statusEl.textContent='Paste some text first.';return}
+ const connect=document.querySelector('polli-connect'); const key=connect&&connect.apiKey;
+ if(!key){statusEl.textContent='Please connect your Pollinations account first (button at the top right).';window.scrollTo({top:0,behavior:'smooth'});return}
+ go.disabled=true;statusEl.textContent='Rewriting…';
+ try{
+  const res=await fetch('https://gen.pollinations.ai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'openai/gpt-6-luna',messages:[{role:'system',content:prompts[mode].replace('{tone}',document.getElementById('tone').value)},{role:'user',content:text}],max_tokens:900})});
+  const data=await res.json();
+  if(!res.ok) throw new Error((data.error&&data.error.message)||('Request failed ('+res.status+')'));
+  output.textContent=data.choices[0].message.content.trim();
+  statusEl.textContent='Done — paid from your Pollinations balance.';
+ }catch(e){statusEl.textContent='Error: '+e.message}
+ go.disabled=false;
+};
+</script></body></html>
